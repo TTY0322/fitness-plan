@@ -1,8 +1,146 @@
-# React + Vite
+# 健身菜單產生器
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+輸入身體資料、健身目標和手邊有的器材，自動產生一份**一週訓練課表**與**每日飲食建議**，並可以把菜單存起來、重新命名或刪除。
 
-Currently, two official plugins are available:
+<!-- 截圖：把圖片放在 docs/ 資料夾後，取消下一行的註解 -->
+<!-- ![畫面截圖](docs/screenshot.png) -->
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## 功能
+
+- **四步驟填寫**：基本資料 → 健身目標 → 器材選擇 → 產生菜單
+- **6 種健身目標**：增肌增重、減脂瘦身、塑形雕塑、提升肌力、提升體能、維持健康
+- **依器材挑選動作**：只會排入使用者有的器材能做的動作
+- **一週課表**：依每週天數（1–7 天）自動決定分化方式，例如全身訓練 A / B / C、上下半身分化、推 / 拉 / 腿
+- **飲食建議**：計算 BMI、基礎代謝、每日總消耗、建議熱量，以及蛋白質、碳水、脂肪的克數
+- **個人化提醒**：依 BMI、年齡等給出注意事項
+- **我的菜單**：產生的菜單會存進資料庫，可以查看、重新命名、刪除，重開伺服器也不會消失
+- **列印 / 存成 PDF**
+- 填到一半的表單會暫存在瀏覽器（localStorage），重新整理不會不見
+
+## 使用技術
+
+| 分類 | 技術 |
+|---|---|
+| 前端 | React、Vite |
+| 後端 | Node.js、Express |
+| 資料庫 | SQLite（better-sqlite3） |
+
+## 專案結構
+
+```
+training/
+├── src/                    # 前端（React）
+│   ├── App.jsx             # 頁面切換、表單狀態、呼叫 API
+│   └── components/         # 各步驟、結果頁、我的菜單
+└── server/                 # 後端（Express）
+    ├── index.js            # 啟動 server（port 3001）
+    ├── app.js              # 所有 API route 與輸入驗證
+    ├── db.js               # 連線 SQLite、建立資料表
+    ├── lib/generatePlan.js # 產生菜單的核心邏輯
+    └── data/               # 目標、動作、器材資料
+```
+
+## 如何執行
+
+需要 **Node.js 18 以上**。前端和後端要**分別開兩個終端機**執行。
+
+**1. 下載專案**
+
+```bash
+git clone https://github.com/TTY0322/fitness-plan.git
+cd fitness-plan
+```
+
+**2. 啟動後端**（終端機 1）
+
+```bash
+cd server
+npm install
+npm run dev
+```
+
+看到 `Server is running on http://localhost:3001` 就成功了。第一次啟動時會自動建立資料庫檔案 `server/plans.db`。
+
+**3. 啟動前端**（終端機 2，在專案根目錄）
+
+```bash
+npm install
+npm run dev
+```
+
+打開終端機顯示的網址（預設是 http://localhost:5173）。
+
+## API
+
+Base URL：`http://localhost:3001`
+
+| Method | 網址 | 說明 | 成功 | 失敗 |
+|---|---|---|---|---|
+| GET | `/api/goals` | 所有健身目標 | 200 | |
+| GET | `/api/goals/:id` | 單一健身目標 | 200 | 404 找不到 |
+| GET | `/api/equipment` | 器材分類與器材列表 | 200 | |
+| GET | `/api/exercises?pattern=` | 動作列表，可用 `pattern` 篩選 | 200 | |
+| POST | `/api/plans` | 產生菜單並存進資料庫 | 201 | 400 資料不正確 |
+| GET | `/api/plans` | 所有已儲存的菜單 | 200 | |
+| GET | `/api/plans/:id` | 單一菜單 | 200 | 404 找不到 |
+| PATCH | `/api/plans/:id` | 修改菜單名稱 | 200 | 400 名稱空白、404 找不到 |
+| DELETE | `/api/plans/:id` | 刪除菜單 | 204 | 404 找不到 |
+
+錯誤時統一回傳：
+
+```json
+{ "error": "錯誤說明" }
+```
+
+### POST `/api/plans` 範例
+
+Request body：
+
+```json
+{
+  "profile": {
+    "sex": "male",
+    "age": 25,
+    "height": 175,
+    "weight": 70,
+    "days": 3,
+    "hours": 1
+  },
+  "goal": "muscle",
+  "equipment": ["dumbbell", "bench"]
+}
+```
+
+| 欄位 | 規則 |
+|---|---|
+| `sex` | `male` 或 `female` |
+| `age` | 10–100 的整數 |
+| `height` | 100–250（公分） |
+| `weight` | 30–300（公斤） |
+| `days` | 每週訓練 1–7 天，整數 |
+| `hours` | 每次 0.5–3 小時 |
+| `goal` | 健身目標的 id，見 `GET /api/goals` |
+| `equipment` | 器材 id 的陣列，見 `GET /api/equipment` |
+
+## 資料庫設計
+
+只有一張 `plans` 表：
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `id` | INTEGER | 主鍵，自動遞增 |
+| `name` | TEXT | 使用者取的名稱，可以是空的 |
+| `data` | TEXT | 整份菜單，用 `JSON.stringify` 存成字串 |
+
+菜單是巢狀物件（課表、飲食、提醒⋯⋯），而且不需要針對裡面的內容查詢，所以整份存成 JSON 字串；常被單獨修改的 `name` 則獨立成一個欄位。所有 SQL 都用 `?` 參數化查詢，避免 SQL injection。
+
+## 未來可以改進
+
+- 用 Vitest + Supertest 加上 API 自動測試
+- 用 Zod 改寫輸入驗證
+- 加入會員登入，讓每個人只看到自己的菜單
+- 部署到雲端
+
+## 注意
+
+本菜單依一般原則自動產生，僅供參考。若有傷病、慢性疾病或懷孕，請先諮詢醫師或專業教練。
