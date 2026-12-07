@@ -139,9 +139,13 @@ export default function PlanResult({ plan, onEdit, onRestart }) {
       </div>
 
       <div className="actions no-print">
-        <button type="button" className="btn" onClick={() => onEdit(2)}>修改器材</button>
-        <button type="button" className="btn" onClick={() => onEdit(0)}>修改資料</button>
-        <button type="button" className="btn" onClick={onRestart}>全部重填</button>
+        {onEdit && (
+          <>
+            <button type="button" className="btn" onClick={() => onEdit(2)}>修改器材</button>
+            <button type="button" className="btn" onClick={() => onEdit(0)}>修改資料</button>
+          </>
+        )}
+        {onRestart && <button type="button" className="btn" onClick={onRestart}>全部重填</button>}
         <button type="button" className="btn btn--primary" onClick={() => window.print()}>列印 / 存成 PDF</button>
       </div>
     </section>

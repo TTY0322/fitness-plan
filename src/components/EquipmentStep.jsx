@@ -1,7 +1,7 @@
 import { EQUIPMENT, EQUIPMENT_CATEGORIES } from '../data/equipment.js'
 import EquipmentIcon from './EquipmentIcon.jsx'
 
-export default function EquipmentStep({ value, onChange, onBack, onNext }) {
+export default function EquipmentStep({ value, onChange, onBack, onNext, loading }) {
   const selected = new Set(value)
 
   const toggle = (id) => {
@@ -73,8 +73,8 @@ export default function EquipmentStep({ value, onChange, onBack, onNext }) {
 
       <div className="actions">
         <button type="button" className="btn" onClick={onBack}>上一步</button>
-        <button type="button" className="btn btn--primary" onClick={onNext}>
-          產生我的健身菜單
+        <button type="button" className="btn btn--primary" onClick={onNext} disabled={loading} >
+          {loading ? '產生中...' : '產生我的健身菜單'}
         </button>
       </div>
     </section>
