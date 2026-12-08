@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import PlanResult from './PlanResult.jsx'
+import { API_URL } from '../api.js'
 export default function MyPlans({ }) {
     const [plans, setPlans] = useState([])
     const [selected, setSelected] = useState(null)
     useEffect(() => {
         const loadPlans = async () => {
-            const res = await fetch('http://localhost:3001/api/plans')
+            const res = await fetch(API_URL + '/api/plans')
             const data = await res.json()
             setPlans(data)
         }
@@ -13,7 +14,7 @@ export default function MyPlans({ }) {
     }, [])
 
         const handleDelete = async (id) => {
-            const res = await fetch('http://localhost:3001/api/plans/' + id, {
+            const res = await fetch(API_URL +'/api/plans/' + id, {
                 method:'DELETE'
             })
             setPlans(plans.filter(p => p.id !== id))
@@ -22,7 +23,7 @@ export default function MyPlans({ }) {
         const handleRename = async (id) => {
             const newName =prompt('請輸入新的菜單名稱')
             if(!newName)return 
-            const res = await fetch('http://localhost:3001/api/plans/' + id, {
+            const res = await fetch(API_URL + '/api/plans/' + id, {
                 method:'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({'name' : newName}),

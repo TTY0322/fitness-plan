@@ -5,6 +5,7 @@ import GoalStep from './components/GoalStep.jsx'
 import EquipmentStep from './components/EquipmentStep.jsx'
 import PlanResult from './components/PlanResult.jsx'
 import MyPlans from './components/MyPlans.jsx'
+import { API_URL } from './api.js'
 import './App.css'
 
 const STEPS = ['基本資料', '健身目標', '器材選擇', '我的菜單']
@@ -65,7 +66,7 @@ export default function App() {
 
     try {
       setLoading(true)
-      const res = await fetch('http://localhost:3001/api/plans', {
+      const res = await fetch(API_URL + '/api/plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

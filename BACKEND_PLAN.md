@@ -624,10 +624,54 @@ db.prepare('SELECT * FROM plans WHERE id = ?').get(id)
 - 用 Vitest + Supertest 寫幾個 API 測試
 - 推上 GitHub，commit 訊息要寫清楚（面試官真的會看）
 
-- [ ] README
-- [ ] 改用 Zod
-- [ ] API 測試
-- [ ] 推上 GitHub
+- [x] README
+- [ ] 改用 Zod（先跳過，列在 README 的「未來可以改進」）
+- [ ] API 測試（先跳過；已經把 `app.js` 和 `index.js` 拆開，之後要補很方便）
+- [x] 推上 GitHub
+- [x] （額外）「我的菜單」可以點開查看，重複使用 `PlanResult` 元件
+
+### 面試回答（先自己試著講，再點開對答案）
+
+<details>
+<summary>1. 為什麼要把 app.js 和 index.js 分開？</summary>
+
+> `app.js` 負責建立 Express app 和定義所有 route，最後 `export default app`；`index.js` 只負責 `app.listen` 開 server。這樣做是為了關注點分離：測試的時候只要 import `app`，用 Supertest 直接對它發請求，不用真的佔用一個 port，也不會跟正在跑的開發 server 撞在一起。這是 Express 專案很常見的結構。
+
+</details>
+
+<details>
+<summary>2. 哪些檔案不該推上 GitHub？為什麼？</summary>
+
+> 用 `.gitignore` 排除。像 `node_modules` 很大，而且別人可以用 `npm install` 依照 `package.json` 和 `package-lock.json` 自己裝回來；資料庫檔案 `plans.db` 是資料不是程式碼，可能含有使用者的個人資料，而且 server 第一次啟動時 `CREATE TABLE IF NOT EXISTS` 會自動建立；還有 `.env` 這類放密碼、API key 的檔案，絕對不能上傳。
+
+- 確認某個檔案有沒有被忽略：`git check-ignore -v 檔名`
+
+</details>
+
+<details>
+<summary>3. git add、commit、push 分別在做什麼？</summary>
+
+> `git add` 把改動放進暫存區，選擇這次要存哪些檔案；`git commit` 把暫存區存成本機的一個版本，附上說明；`git push` 把本機的 commit 上傳到遠端，例如 GitHub。只 commit 不 push 的話，GitHub 上還是舊版本。
+
+- commit 說明要寫「做了什麼」，一個 commit 只做一件事
+- `git commit --amend` 可以改最後一個 commit；改了已經 push 的 commit，要 `git push --force`，多人合作時不要這樣做
+
+</details>
+
+<details>
+<summary>4. 推上 GitHub 和 deploy 有什麼不一樣？</summary>
+
+> 推上 GitHub 是公開程式碼，別人可以看、可以 clone；deploy 是把程式放到雲端主機上跑起來，別人打開網址就能直接使用。我的專案有前後端，部署時前端可以放 Vercel，後端放 Render，前端的 API 網址要改成用環境變數設定，不能寫死 `localhost`。另外免費主機的硬碟常常是暫時的，SQLite 的資料可能會在重新部署時不見，正式上線通常會改用 PostgreSQL 這類獨立的資料庫服務。
+
+</details>
+
+### 這一階段踩過的坑
+
+- **commit 之後還要 push**：GitHub 不會自動更新
+- **commit 說明打錯字**：用 `--amend` 修，再 `--force` 推（只有自己用的 repo 才可以）
+- **`.gitignore` 最後一行沒換行**：不影響功能，但之後加東西容易黏在一起
+- **元件重複使用時，沒傳的 props 是 `undefined`**：`PlanResult` 在「我的菜單」沒有 `onEdit`，按下去會 `TypeError`，所以改成 `{onEdit && ...}` 有傳才顯示按鈕
+- **Vite 範本的 README 要整份換掉**：寫的是 Vite，不是你的專案
 
 ## 加分題（全部完成之後再考慮）
 
