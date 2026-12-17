@@ -3,7 +3,8 @@ import cors from 'cors'
 import { GOALS } from './data/goals.js'
 import { EXERCISES } from './data/exercises.js'
 import { EQUIPMENT_CATEGORIES, EQUIPMENT } from './data/equipment.js'
-import { generatePlan } from './lib/generatePlan.js'
+import { rateLimit } from 'express-rate-limit'
+import { generateAiPlan, AiPlanError } from './lib/aiPlan.js'
 import db from './db.js'
 
 function isNumberInRange(value, min, max) {
@@ -11,8 +12,17 @@ function isNumberInRange(value, min, max) {
 }
 
 const app = express()
+// Render 前面有一層 proxy，要信任它，rate limit 才拿得到使用者真正的 IP
+app.set('trust proxy', 1)
 app.use(express.json())
 app.use(cors())
+
+// 每次產生菜單都會呼叫 AI、要花錢，限制每個 IP 每小時最多 10 次
+const planLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  message: { error: '產生菜單的次數太多了，請一小時後再試' },
+})
 
 app.get('/api/exercises', (req, res) => {
   const pattern = req.query.pattern
@@ -40,7 +50,7 @@ app.get('/api/goals/:id', (req, res) => {
   res.json(goal)
 })
 
-app.post('/api/plans', (req, res) => {
+app.post('/api/plans', planLimiter, async (req, res) => {
   const { profile, goal, equipment } = req.body || {}
   if (!profile) {
     return res.status(400).json({ error: 'profile 是必填欄位' })
@@ -74,7 +84,17 @@ app.post('/api/plans', (req, res) => {
   if (!equipment.every(id => EQUIPMENT.some(obj => obj.id === id))) {
     return res.status(400).json({ error: '每一個 id 都必須是真的器材' })
   }
-  const final = generatePlan(profile, goal, equipment)
+  let final
+  try {
+    final = await generateAiPlan(profile, goal, equipment)
+  } catch (err) {
+    // 詳細原因只記在 server 的 log，不回傳給前端
+    console.error('AI 產生菜單失敗：', err)
+    const message = err instanceof AiPlanError
+      ? 'AI 這次排出的菜單不完整，請再試一次'
+      : 'AI 教練暫時無法使用，請稍後再試'
+    return res.status(502).json({ error: message })
+  }
   const result = db.prepare('INSERT INTO plans (name, data) VALUES (?, ?)').run(null, JSON.stringify(final))
   const newPlan = {id: result.lastInsertRowid , ...final}
   res.status(201).json(newPlan)

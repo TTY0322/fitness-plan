@@ -74,7 +74,7 @@ export default function EquipmentStep({ value, onChange, onBack, onNext, loading
       <div className="actions">
         <button type="button" className="btn" onClick={onBack}>上一步</button>
         <button type="button" className="btn btn--primary" onClick={onNext} disabled={loading} >
-          {loading ? '產生中...' : '產生我的健身菜單'}
+          {loading ? 'AI 教練排課中，約需 30 秒...' : '產生我的健身菜單'}
         </button>
       </div>
     </section>

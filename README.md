@@ -15,9 +15,9 @@
 - **四步驟填寫**：基本資料 → 健身目標 → 器材選擇 → 產生菜單
 - **6 種健身目標**：增肌增重、減脂瘦身、塑形雕塑、提升肌力、提升體能、維持健康
 - **依器材挑選動作**：只會排入使用者有的器材能做的動作
-- **一週課表**：依每週天數（1–7 天）自動決定分化方式，例如全身訓練 A / B / C、上下半身分化、推 / 拉 / 腿
+- **AI 產生一週課表**：由 Gemini 依身體資料、目標與器材排出分化方式、動作、組數次數與注意事項。動作只能從使用者器材做得到的清單中選（用 JSON Schema 限制），後端也會再檢查天數、重複動作等內容
 - **飲食建議**：計算 BMI、基礎代謝、每日總消耗、建議熱量，以及蛋白質、碳水、脂肪的克數
-- **個人化提醒**：依 BMI、年齡等給出注意事項
+- **飲食數據由程式計算**：BMI、熱量等公式交給程式，不交給 AI，確保每次結果一致
 - **我的菜單**：產生的菜單會存進資料庫，可以查看、重新命名、刪除，重開伺服器也不會消失
 - **列印 / 存成 PDF**
 - 填到一半的表單會暫存在瀏覽器（localStorage），重新整理不會不見
@@ -29,6 +29,7 @@
 | 前端 | React、Vite |
 | 後端 | Node.js、Express |
 | 資料庫 | SQLite（better-sqlite3） |
+| AI | Gemini API（@google/genai）、Zod |
 
 ## 專案結構
 
@@ -41,7 +42,8 @@ training/
     ├── index.js            # 啟動 server（port 3001）
     ├── app.js              # 所有 API route 與輸入驗證
     ├── db.js               # 連線 SQLite、建立資料表
-    ├── lib/generatePlan.js # 產生菜單的核心邏輯
+    ├── lib/aiPlan.js       # 呼叫 AI 產生課表、驗證 AI 回傳的內容
+    ├── lib/generatePlan.js # 營養計算（舊版的規則式課表也在這裡）
     └── data/               # 目標、動作、器材資料
 ```
 
@@ -61,8 +63,11 @@ cd fitness-plan
 ```bash
 cd server
 npm install
+export GEMINI_API_KEY=你的金鑰   # 到 Google AI Studio 建立
 npm run dev
 ```
+
+金鑰只放在後端的環境變數，不要寫進程式碼或 commit 進 Git。部署時在 Render 的 Environment 設定 `GEMINI_API_KEY`。產生菜單有次數限制：每個 IP 每小時 10 次。
 
 看到 `Server is running on http://localhost:3001` 就成功了。第一次啟動時會自動建立資料庫檔案 `server/plans.db`。
 

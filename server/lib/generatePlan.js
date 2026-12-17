@@ -2,13 +2,13 @@ import { EXERCISES } from '../data/exercises.js'
 import { EQUIPMENT } from '../data/equipment.js'
 import { GOALS } from '../data/goals.js'
 
-const EQUIP_NAME = Object.fromEntries(EQUIPMENT.map((e) => [e.id, e.name]))
-const WEEKDAYS = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
+export const EQUIP_NAME = Object.fromEntries(EQUIPMENT.map((e) => [e.id, e.name]))
+export const WEEKDAYS = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
 
 // 多關節複合動作，用較重的組數次數安排
-const COMPOUND = new Set(['squat', 'hinge', 'lunge', 'hPush', 'vPush', 'hPull', 'vPull'])
+export const COMPOUND = new Set(['squat', 'hinge', 'lunge', 'hPush', 'vPush', 'hPull', 'vPull'])
 
-const MUSCLE = {
+export const MUSCLE = {
   squat: '腿・臀',
   hinge: '臀・大腿後側',
   lunge: '腿・臀（單側）',
@@ -399,4 +399,17 @@ export function generatePlan(rawProfile, goalId, equipmentIds) {
     week,
     notes: buildNotes(profile, goalId, owned, nutrition),
   }
+}
+
+// 給 AI 版課表用：營養數據是公式計算，交給程式算，不交給 AI
+export function calcNutrition(rawProfile, goalId) {
+  const profile = {
+    sex: rawProfile.sex,
+    age: Number(rawProfile.age),
+    height: Number(rawProfile.height),
+    weight: Number(rawProfile.weight),
+    days: Number(rawProfile.days),
+    hours: Number(rawProfile.hours),
+  }
+  return { profile, nutrition: buildNutrition(profile, GOAL_PARAMS[goalId]) }
 }
