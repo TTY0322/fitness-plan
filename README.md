@@ -30,6 +30,7 @@
 | 後端 | Node.js、Express |
 | 資料庫 | SQLite（better-sqlite3） |
 | AI | Gemini API（@google/genai）、Zod |
+| 測試 | Vitest、Supertest |
 
 ## 專案結構
 
@@ -44,7 +45,8 @@ training/
     ├── db.js               # 連線 SQLite、建立資料表
     ├── lib/aiPlan.js       # 呼叫 AI 產生課表、驗證 AI 回傳的內容
     ├── lib/generatePlan.js # 營養計算（舊版的規則式課表也在這裡）
-    └── data/               # 目標、動作、器材資料
+    ├── data/               # 目標、動作、器材資料
+    └── tests/              # 自動化測試
 ```
 
 ## 如何執行
@@ -79,6 +81,23 @@ npm run dev
 ```
 
 打開終端機顯示的網址（預設是 http://localhost:5173）。
+
+## 測試
+
+```bash
+cd server
+npm test
+```
+
+使用 Vitest + Supertest，共 19 個測試：
+
+- **API 測試**（`tests/api.test.js`）：直接對 Express app 發請求，不用開 server。涵蓋輸入驗證（400）、找不到資料（404）、AI 失敗（502），以及新增 → 查詢 → 改名 → 刪除的完整 CRUD 流程
+- **單元測試**（`tests/nutrition.test.js`）：BMI、基礎代謝、建議熱量的計算
+
+測試時：
+
+- 用 `vi.mock` 把 AI 換成固定回傳的假函式，不會真的呼叫 Gemini，所以不需要金鑰、不花錢，結果每次都一樣
+- 資料庫改用 SQLite 的記憶體模式（`:memory:`），不會寫進 `plans.db`
 
 ## API
 
@@ -146,10 +165,8 @@ Request body：
 
 ## 未來可以改進
 
-- 用 Vitest + Supertest 加上 API 自動測試
 - 用 Zod 改寫輸入驗證
 - 加入會員登入，讓每個人只看到自己的菜單
-- 部署到雲端
 
 ## 注意
 
