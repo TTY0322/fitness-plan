@@ -1,5 +1,7 @@
 # 健身菜單產生器
 
+[![CI](https://github.com/TTY0322/fitness-plan/actions/workflows/test.yml/badge.svg)](https://github.com/TTY0322/fitness-plan/actions/workflows/test.yml)
+
 輸入身體資料、健身目標和手邊有的器材，自動產生一份**一週訓練課表**與**每日飲食建議**，並可以把菜單存起來、重新命名或刪除。
 
 🔗 **線上 Demo**：https://fitness-plan-6kw8.vercel.app/
