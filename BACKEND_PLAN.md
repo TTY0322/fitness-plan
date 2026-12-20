@@ -677,7 +677,52 @@ db.prepare('SELECT * FROM plans WHERE id = ?').get(id)
 
 - 會員登入（密碼加密、JWT）
 - 訓練紀錄（第二張資料表、外鍵）
-- 部署上線（Render / Fly.io）
+- [x] 部署上線：前端 Vercel、後端 Render，Demo：https://fitness-plan-6kw8.vercel.app/
+
+### 部署：面試回答
+
+<details>
+<summary>1. 你的專案怎麼部署的？</summary>
+
+> 前後端分開部署：前端放在 Vercel，後端 Express 放在 Render，兩邊都連著 GitHub，push 之後會自動重新部署。前端的後端網址用環境變數 `VITE_API_URL` 設定，在 Vercel 上設成 Render 的網址；本機沒設定時就用 `localhost:3001`。後端的 port 用 `process.env.PORT`，因為雲端平台會自己決定 port。
+
+</details>
+
+<details>
+<summary>2. 什麼是環境變數？為什麼要用？</summary>
+
+> 環境變數是在程式外面設定、程式裡面讀取的值。同一份程式碼在不同環境（本機、正式上線）需要不同的設定，例如 API 網址、port、資料庫密碼，就用環境變數，不用改程式碼。密碼這類秘密值也不會因此被寫進程式碼、推上 GitHub。
+
+- 前端 Vite：`import.meta.env.VITE_xxx`，名字一定要 `VITE_` 開頭；值是在**打包時**寫進去的，改了要重新部署
+- 後端 Node.js：`process.env.xxx`
+- 前端的環境變數最後會出現在使用者下載的 JS 裡，所以**不能放秘密**
+
+</details>
+
+<details>
+<summary>3. 為什麼正式上線通常不用 SQLite 檔案？</summary>
+
+> SQLite 的資料就是 server 上的一個檔案。很多雲端平台的硬碟是暫時的，重新部署或重啟就會清空，像我的 Render 免費方案就是這樣。而且如果 server 開好幾台分散流量，每台都有自己的檔案，資料會不一致。所以正式上線通常會用獨立的資料庫服務，例如 PostgreSQL，所有 server 都連同一個資料庫。
+
+</details>
+
+<details>
+<summary>4. 部署後網站很慢才有反應，為什麼？</summary>
+
+> Render 免費方案閒置 15 分鐘會讓 server 休眠，下一個請求進來時要重新啟動，大約 30–60 秒，這叫冷啟動（cold start）。付費方案或讓 server 一直保持運作就不會有這個問題。我在 README 有註明，讓看 demo 的人知道。
+
+</details>
+
+### 部署時踩過的坑
+
+- **寫死的 `localhost` 上線後會壞**：使用者的瀏覽器會去找使用者自己的電腦
+- **`import` 路徑**：`components/` 裡的檔案要用 `../api.js` 往上一層
+- **PORT 要讀 `process.env.PORT`**：雲端平台決定 port，寫死 3001 會部署失敗
+- **Render 的 Root Directory 要設 `server`**，Vercel 則是 `./`
+- **Start Command 用 `node index.js`**，不是 `npm run dev`（`--watch` 是開發用的）
+- **環境變數的 Key 和 Value 要分開填**：名字只能有英文、數字、底線
+- **`VITE_API_URL` 最後不要加 `/`**，而且要在部署**之前**設定
+- **commit 沒成功卻以為推上去了**：每個指令跑完要看訊息，`git log` 確認
 
 ## 時間估計
 
